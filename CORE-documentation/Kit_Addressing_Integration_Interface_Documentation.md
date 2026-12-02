@@ -1,6 +1,6 @@
 # Kit Addressing & Integration Interface Contract (One-Kit MVP)
 
-Oct 12, 2026 · @Caellum
+Dec 02, 2026 · @Caellum
 
 ## Scope and status
 
@@ -34,7 +34,7 @@ Every row below must be filled from the physical reference kit before sign-off; 
 | Pi gateway agent (Agoge client + OPC UA server) | — | Not built yet; Record at release | `<agent> --version` |
 | OPC UA server library on Pi | — | Not chosen yet; Record at release | Agent dependency lock file |
 | Agoge API | — | `v1` (Proposed) | Response header `Agoge-Api-Version` |
-| This contract | — | 0.2 | This doc |
+| This contract | — | 0.3 | This doc |
 
 A kit counts as a reference kit only if every row matches; any upgrade is a contract change.
 
@@ -53,7 +53,7 @@ Every kit keeps the fischertechnik equipment LAN `192.168.0.0/24` as recorded on
 | DHCP pool | `192.168.0.10`–`.199` | Recorded | Changed from `.100`–`.199`. Laptops joining the kit Wi-Fi land here too. |
 | Free static ranges | `.2`–`.4`, `.6`–`.9`, `.200`–`.251` | Derived | Use these for any new equipment. |
 | WireGuard tunnel subnet | `10.88.<n>.0/24` | Proposed | Hub is `10.88.<n>.1`, Pi is `10.88.<n>.2`; leased student peers `.10`–`.254`, assigned by Agoge. The Agoge test hub actually gives the Pi 10.254.254.2/32 and routes student lab machines from 10.20.0.0/24. |
-| Gateway DNS name | `wg<n>.<environment DNS suffix>` | Proposed | e.g. `wg1.<prod suffix>`. Resolves to the cloud WireGuard hub for kit n. |
+| Gateway DNS name | `wg<n>.<environment DNS suffix>` | Proposed | e.g. `wg1.<prod suffix>`. Resolves to the cloud WireGuard hub for kit n. The Agoge test hub names its endpoint by a five-digit **Lab Connection ID**, not the kit number (observed `wg10011.test-dev-787001.agoge-labs.com:51820`); the architecture doc says the Lab Connection ID matches the WireGuard endpoint number for hybrid labs. Reconcile `wg<n>` naming with Agoge's Lab-Connection-ID endpoint naming before sign-off. |
 | Environment DNS suffixes | Record | Open | One per environment (dev, staging, prod). |
 | WireGuard listen port | UDP `51820` on the cloud hub | Proposed | Decided Oct 21, 2026. The Pi connects out to the hub with a 25 s keepalive, so the kit needs no inbound port forward and works behind the WISP router or a hotspot. The Agoge test hub was at 136.115.55.196:51820 on Oct 30 and at 35.253.5.173:51820 on Nov 3. Its public IP changes, so production kits should point at the wg\<n> DNS name or a static IP; the Pi's tunnel address is 10.254.254.2/32, and it accepts traffic from 10.20.0.0/24, likely the Agoge network where student Kali machines sit (seen on the development rig, Oct 30, 2026). |
 | Agoge API origin | `https://api.<environment DNS suffix>` | Proposed | Pi calls out on TCP 443 only. Exact hostname: Record. |
@@ -65,6 +65,22 @@ Rules:
 - The Pi NATs (masquerades) tunnel traffic onto the LAN, so PLC, TXT, and HMI need no route back to `10.88.<n>.0/24`.
 - Equipment needs no internet once the Pi NTP fix is in place; the router may then block LAN egress except from the Pi.
 - Credentials for kit devices live in the lab team's secret store, never in this contract.
+
+### Current vs. proposed site network
+
+Agoge's "Connected Lab architecture" help doc (Dec 2026) documents two wirings for the fischertechnik lab. This MVP tracks the current state; the proposed network is a known future change recorded here so the addressing above is not assumed permanent.
+
+- **Documented current state (Agoge doc).** PLC, SIMATIC HMI, and TXT 4.0 share the isolated factory LAN `192.168.0.0/24`; the Pi gateway connects to the campus-side NETGEAR switch through its single Ethernet port, and the doc states the factory LAN "remains isolated, leaving its PLC and telemetry unreachable from the Pi." **This contract's development rig differs:** the Pi sits on the factory LAN at `192.168.0.5` *and* reaches the campus/building network via a second address on `eth0` (`10.1.11.187/23`), so it reaches the PLC (`192.168.0.1`) directly — verified Nov 3, 2026, and the `Digital Twin - MQTT Stream` flow polls the PLC every 100 ms. Reconcile which wiring is authoritative for the reference kit (open decision below).
+- **Proposed site network (Agoge doc).** A Teltonika **RUTM10** firewall takes the campus WAN uplink and **terminates WireGuard at the site** (the Pi is no longer the WireGuard peer). A **TSW212** switch carries an OT VLAN; the IT workstation moves to its own VLAN.
+
+| Segment | VLAN | Subnet | Hosts |
+| --- | --- | --- | --- |
+| IT | VLAN 30 | `192.168.2.0/24` | Admin workstation |
+| OT (trunk) | VLAN 10 | `192.168.0.0/24` | TSW212 OT switch → Siemens PLC, SIMATIC HMI, Raspberry Pi gateway |
+| OT Wi-Fi | on VLAN 10 | `192.168.0.0/24` | TXT 4.0 local MQTT broker |
+| Private tunnel | — | — | Agoge WireGuard gateway (reached from the RUTM10 peer) |
+
+If the proposed network lands, the equipment LAN stays `192.168.0.0/24` but gains an IT VLAN on `192.168.2.0/24`, and WireGuard termination moves from the Pi to the RUTM10 — both of which change who enforces lease routes (see Agoge–Pi contract).
 
 ### Existing data paths on the kit (Recorded)
 
@@ -96,7 +112,7 @@ This fix is manual and may need repeating after a reboot until the route is made
 
 ## Agoge–Pi contract
 
-Agoge test environment (recorded Oct 26, 2026): https://app.agoge-labs.com/test-dev. Its current flow: an admin registers the kit's gateway (Admin → Build Manager → Remote Labs); a teacher builds a "Wireguard Remote Lab" (Teachers → New Lab) with the gateway's WireGuard public key and the kit's local network CIDR (192.168.0.0/24); students join with a link and code, and their browser-based lab reaches the kit through the tunnel. Gateway registration fields: remote lab name and description, remote peer ID (e.g. remote-lab-01), remote device identity (serial number or other unique ID), remote LAN CIDR (Agoge rejects CIDRs that overlap an existing remote lab, so identical kit LANs only work one kit at a time), the gateway's WireGuard public key (the private key never leaves the Pi), and authorized instructor emails. One remote lab, remote-lab-01 on 192.168.50.0/24, was already registered on Oct 26. The development rig's Pi is registered as wireguard-test-01 (device identity 10000000cb72a587, the Pi's serial number; LAN 192.168.0.0/24) and is already assigned to a test lab (checked Nov 2, 2026). remote-lab-01 is a separate test entry and not part of this kit. The contract below must be reconciled with this flow; Agoge authorizes the whole CIDR, which matches the Oct 27 decision that students reach every device on the kit. The Pi pulls its configuration and leases from Agoge over authenticated HTTPS and acknowledges what it applied; Agoge never connects in to the Pi.
+Agoge test environment (recorded Oct 26, 2026): https://app.agoge-labs.com/test-dev. Its current flow: an admin registers the kit's gateway (Admin → Build Manager → Remote Labs); a teacher builds a "Wireguard Remote Lab" (Teachers → New Lab) with the gateway's WireGuard public key and the kit's local network CIDR (192.168.0.0/24); students join with a link and code, and their browser-based lab reaches the kit through the tunnel. Gateway registration fields: remote lab name and description, remote peer ID (e.g. remote-lab-01), remote device identity (serial number or other unique ID), remote LAN CIDR (Agoge rejects CIDRs that overlap an existing remote lab, so identical kit LANs only work one kit at a time), the gateway's WireGuard public key (the private key never leaves the Pi), and authorized instructor emails. One remote lab, remote-lab-01 on 192.168.50.0/24, was already registered on Oct 26. The development rig's Pi is registered as wireguard-test-01 (device identity 10000000cb72a587, the Pi's serial number; LAN 192.168.0.0/24) and is already assigned to a test lab (checked Nov 2, 2026). remote-lab-01 is a separate test entry and not part of this kit. The contract below must be reconciled with this flow; Agoge authorizes the whole CIDR, which matches the Oct 27 decision that students reach every device on the kit. In Agoge's own taxonomy ("Connected Lab architecture" doc) this configuration is a **Connected cloud lab** (Cloud Connection On, Digital Twin Off). The Pi pulls its configuration and leases from Agoge over authenticated HTTPS and acknowledges what it applied; Agoge never connects in to the Pi.
 
 ### Authentication
 
@@ -263,6 +279,12 @@ The contract is complete once the items below are closed and all three implement
 
 - [ ] **HMI role.** The MTP700 runs the Pi's Node-RED dashboard in Firefox (image V20); no WinCC Unified project exists, and the development rig has no HMI fitted. Answered Nov 3, 2026: the lead agreed to the dashboard for now, but UA Fayetteville has provided HMI implementation instructions, so a proper HMI setup is expected soon. Follow-up: compare those instructions with the HMI–Pi OPC UA section and align the two before anyone builds.
 - [ ] **Agoge setup method.** Today the gateway is registered by hand in the Agoge web UI and the Pi's `wg0` is configured by hand. Answered Nov 3, 2026: manual setup is fine for now, and the Agoge side can set up the API quickly, which would simplify setup. Follow-up: the Agoge implementer reviews the Agoge–Pi API section and confirms or adjusts it.
+
+#### To reconcile with the Agoge architecture doc (Dec 2026)
+
+- [ ] **WireGuard termination point.** This contract makes the Pi the WireGuard peer and lease-route enforcer. The proposed site network terminates WireGuard at the RUTM10 firewall with a separate Agoge WireGuard gateway. Decide whether the MVP stays Pi-as-gateway (current state) or moves to the RUTM10 model, since it changes who admits peers and enforces `authorizedRoutes`.
+- [ ] **VLAN scope of the kit-wide route.** The Oct 27 decision authorizes the whole kit network. If the proposed IT/OT VLAN split lands, state whether the authorized route is the OT VLAN (`192.168.0.0/24`) only, or also the IT VLAN (`192.168.2.0/24`) where the admin workstation sits.
+- [ ] **PLC reachability baseline.** The architecture doc's documented current state says the factory LAN is isolated and the PLC is unreachable from the Pi; this contract's development rig reaches the PLC directly (second `eth0` address on the building network). Confirm which is the reference-kit baseline.
 
 #### MVP defaults: accepted at sign-off unless someone objects
 
