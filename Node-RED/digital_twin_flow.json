@@ -1,0 +1,491 @@
+[
+    {
+        "id": "aa921014.59f8a8",
+        "type": "tab",
+        "label": "Digital Twin - MQTT Stream",
+        "disabled": false,
+        "info": "Polls OPC UA every 500ms and publishes HBW/VGR/SSC/MPO/SLD state to fl/i/dt/... MQTT topics for Unity digital twin"
+    },
+    {
+        "id": "6e3c5ae.dbaa924",
+        "type": "inject",
+        "z": "aa921014.59f8a8",
+        "name": "100ms poll",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "repeat": "0.7",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "x": 70,
+        "y": 200,
+        "wires": [
+            [
+                "66473f5a.9483c8",
+                "8b7619d.5e6f0e8",
+                "d603328b.5833e",
+                "5cf00893.914c48",
+                "fa73a673.452578",
+                "274fc61c.6a96b2"
+            ]
+        ]
+    },
+    {
+        "id": "66473f5a.9483c8",
+        "type": "function",
+        "z": "aa921014.59f8a8",
+        "name": "HBW - values to read",
+        "func": "msg.nodetype = \"inject\";\nmsg.injectType = \"read\";\nmsg.addressSpaceItems = [\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_HBW\".\"Horizontal_Axis\".\"di_Actual_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_HBW\".\"Horizontal_Axis\".\"di_Target_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_HBW\".\"Horizontal_Axis\".\"x_Position_Reached\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_HBW\".\"Vertical_Axis\".\"di_Actual_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_HBW\".\"Vertical_Axis\".\"di_Target_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_HBW\".\"Vertical_Axis\".\"x_Position_Reached\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_HBW_SwitchCantileverFront_I5\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_HBW_SwitchCantileverBack_I6\"', \"datatypeName\":'Boolean' }\n];\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 360,
+        "y": 80,
+        "wires": [
+            [
+                "d854e9ab.7a4e5"
+            ]
+        ]
+    },
+    {
+        "id": "d854e9ab.7a4e5",
+        "type": "OPCUA-IIoT-Read",
+        "z": "aa921014.59f8a8",
+        "attributeId": "13",
+        "maxAge": 1,
+        "depth": 1,
+        "connector": "74a7d84.2350d28",
+        "name": "",
+        "justValue": true,
+        "showStatusActivities": false,
+        "showErrors": false,
+        "parseStrings": false,
+        "historyDays": "",
+        "serverMaxItemsToRead": "",
+        "x": 590,
+        "y": 80,
+        "wires": [
+            [
+                "2507e54b.e7271a"
+            ]
+        ]
+    },
+    {
+        "id": "2507e54b.e7271a",
+        "type": "function",
+        "z": "aa921014.59f8a8",
+        "name": "HBW - format",
+        "func": "var out = {\n    ts: new Date().toISOString(),\n    station: \"hbw\",\n    hz_axis_actpos: msg.payload[0].value.value,\n    hz_axis_targetpos: msg.payload[1].value.value,\n    hz_axis_posreached: msg.payload[2].value.value,\n    vert_axis_actpos: msg.payload[3].value.value,\n    vert_axis_targetpos: msg.payload[4].value.value,\n    vert_axis_posreached: msg.payload[5].value.value,\n    lever_front_switch: msg.payload[6].value.value,\n    lever_back_switch: msg.payload[7].value.value\n};\nmsg.payload = out;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 800,
+        "y": 80,
+        "wires": [
+            [
+                "36593370.47c644"
+            ]
+        ]
+    },
+    {
+        "id": "36593370.47c644",
+        "type": "mqtt out",
+        "z": "aa921014.59f8a8",
+        "name": "",
+        "topic": "fl/i/dt/hbw/pos",
+        "qos": "0",
+        "retain": "",
+        "broker": "788959e0.92f718",
+        "x": 1010,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "8b7619d.5e6f0e8",
+        "type": "function",
+        "z": "aa921014.59f8a8",
+        "name": "VGR - values to read",
+        "func": "msg.nodetype = \"inject\";\nmsg.injectType = \"read\";\nmsg.addressSpaceItems = [\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_VGR\".\"horizontal_Axis\".\"di_Actual_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_VGR\".\"vertical_Axis\".\"di_Actual_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_VGR\".\"rotate_Axis\".\"di_Actual_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_VGR\".\"horizontal_Axis\".\"di_Target_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_VGR\".\"vertical_Axis\".\"di_Target_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_VGR\".\"rotate_Axis\".\"di_Target_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_VGR\".\"horizontal_Axis\".\"x_Position_Reached\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_VGR\".\"vertical_Axis\".\"x_Position_Reached\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_VGR\".\"rotate_Axis\".\"x_Position_Reached\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_VGR_ValveVacuum_Q8\"', \"datatypeName\":'Boolean' }\n];\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 360,
+        "y": 200,
+        "wires": [
+            [
+                "a1d0d1f.6bfc13"
+            ]
+        ]
+    },
+    {
+        "id": "a1d0d1f.6bfc13",
+        "type": "OPCUA-IIoT-Read",
+        "z": "aa921014.59f8a8",
+        "attributeId": "13",
+        "maxAge": 1,
+        "depth": 1,
+        "connector": "74a7d84.2350d28",
+        "name": "",
+        "justValue": true,
+        "showStatusActivities": false,
+        "showErrors": false,
+        "parseStrings": false,
+        "historyDays": "",
+        "serverMaxItemsToRead": "",
+        "x": 590,
+        "y": 200,
+        "wires": [
+            [
+                "1f3a1c9f.11df7b"
+            ]
+        ]
+    },
+    {
+        "id": "1f3a1c9f.11df7b",
+        "type": "function",
+        "z": "aa921014.59f8a8",
+        "name": "VGR - format",
+        "func": "var out = {\n    ts: new Date().toISOString(),\n    station: \"vgr\",\n    hz_axis_actpos: msg.payload[0].value.value,\n    vert_axis_actpos: msg.payload[1].value.value,\n    rot_axis_actpos: msg.payload[2].value.value,\n    hz_axis_targetpos: msg.payload[3].value.value,\n    vert_axis_targetpos: msg.payload[4].value.value,\n    rot_axis_targetpos: msg.payload[5].value.value,\n    hz_axis_posreached: msg.payload[6].value.value,\n    vert_axis_posreached: msg.payload[7].value.value,\n    rot_axis_posreached: msg.payload[8].value.value,\n    vac_pick: msg.payload[9].value.value\n};\nmsg.payload = out;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 800,
+        "y": 200,
+        "wires": [
+            [
+                "c5d5d15f.25173"
+            ]
+        ]
+    },
+    {
+        "id": "c5d5d15f.25173",
+        "type": "mqtt out",
+        "z": "aa921014.59f8a8",
+        "name": "",
+        "topic": "fl/i/dt/vgr/pos",
+        "qos": "0",
+        "retain": "",
+        "broker": "788959e0.92f718",
+        "x": 1010,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "d603328b.5833e",
+        "type": "function",
+        "z": "aa921014.59f8a8",
+        "name": "SSC - values to read",
+        "func": "msg.nodetype = \"inject\";\nmsg.injectType = \"read\";\nmsg.addressSpaceItems = [\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_SSC\".\"Horizontal_Axis\".\"di_Actual_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_SSC\".\"Horizontal_Axis\".\"di_Target_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_SSC\".\"Horizontal_Axis\".\"x_Position_Reached\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_SSC\".\"Vertical_Axis\".\"di_Actual_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_SSC\".\"Vertical_Axis\".\"di_Target_Position\"', \"datatypeName\":'Int32' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"gtyp_SSC\".\"Vertical_Axis\".\"x_Position_Reached\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_SSC_LED_Green_Q5\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_SSC_LED_Yellow_Q6\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_SSC_LED_Red_Q7\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_SSC_LED_Red_Online_Q8\"', \"datatypeName\":'Boolean' },\n];\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 360,
+        "y": 320,
+        "wires": [
+            [
+                "c0b8e110.4c2be"
+            ]
+        ]
+    },
+    {
+        "id": "c0b8e110.4c2be",
+        "type": "OPCUA-IIoT-Read",
+        "z": "aa921014.59f8a8",
+        "attributeId": "13",
+        "maxAge": 1,
+        "depth": 1,
+        "connector": "74a7d84.2350d28",
+        "name": "",
+        "justValue": true,
+        "showStatusActivities": false,
+        "showErrors": false,
+        "parseStrings": false,
+        "historyDays": "",
+        "serverMaxItemsToRead": "",
+        "x": 590,
+        "y": 320,
+        "wires": [
+            [
+                "250c0cd5.3a4f5c"
+            ]
+        ]
+    },
+    {
+        "id": "250c0cd5.3a4f5c",
+        "type": "function",
+        "z": "aa921014.59f8a8",
+        "name": "SSC - format",
+        "func": "var out = {\n    ts: new Date().toISOString(),\n    station: \"ssc\",\n    hz_axis_actpos: msg.payload[0].value.value,\n    hz_axis_targetpos: msg.payload[1].value.value,\n    hz_axis_posreached: msg.payload[2].value.value,\n    vert_axis_actpos: msg.payload[3].value.value,\n    vert_axis_targetpos: msg.payload[4].value.value,\n    vert_axis_posreached: msg.payload[5].value.value,\n    led_green: msg.payload[6].value.value,\n    led_yellow: msg.payload[7].value.value,\n    led_red: msg.payload[8].value.value,\n    led_red_outside: msg.payload[9].value.value,\n};\nmsg.payload = out;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 800,
+        "y": 320,
+        "wires": [
+            [
+                "ec549ce6.69db2"
+            ]
+        ]
+    },
+    {
+        "id": "ec549ce6.69db2",
+        "type": "mqtt out",
+        "z": "aa921014.59f8a8",
+        "name": "",
+        "topic": "fl/i/dt/ssc/pos",
+        "qos": "0",
+        "retain": "",
+        "broker": "788959e0.92f718",
+        "x": 1010,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "5cf00893.914c48",
+        "type": "function",
+        "z": "aa921014.59f8a8",
+        "name": "MPO - values to read",
+        "func": "msg.nodetype = \"inject\";\nmsg.injectType = \"read\";\nmsg.addressSpaceItems = [\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_MPO_ValveOvenDoor_Q13\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_MPO_M3_Saw_Q4\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_MPO_M2_ConveyorBeltForward_Q3\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_MPO_LightOven_Q9\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_MPO_RefSwitchOvenFeederInside_I6\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_MPO_RefSwitchOvenFeederOutside_I7\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_MPO_RefSwitchTurnTable_PosVac_I1\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_MPO_RefSwitchTurnTable_PosSaw_I4\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_MPO_RefSwitchTurnTable_PosBelt_I2\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_MPO_RefSwitchVac_PosTurnTable_I5\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_MPO_RefSwitchVac_PosOven_I8\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_MPO_ValveLowering_Q12\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_MPO_ValveVacuum_Q11\"', \"datatypeName\":'Boolean' },\n];\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 360,
+        "y": 440,
+        "wires": [
+            [
+                "c33062f3.4ae09"
+            ]
+        ]
+    },
+    {
+        "id": "c33062f3.4ae09",
+        "type": "OPCUA-IIoT-Read",
+        "z": "aa921014.59f8a8",
+        "attributeId": "13",
+        "maxAge": 1,
+        "depth": 1,
+        "connector": "74a7d84.2350d28",
+        "name": "",
+        "justValue": true,
+        "showStatusActivities": false,
+        "showErrors": false,
+        "parseStrings": false,
+        "historyDays": "",
+        "serverMaxItemsToRead": "",
+        "x": 590,
+        "y": 440,
+        "wires": [
+            [
+                "9da96d72.27e72"
+            ]
+        ]
+    },
+    {
+        "id": "9da96d72.27e72",
+        "type": "function",
+        "z": "aa921014.59f8a8",
+        "name": "MPO - format",
+        "func": "var out = {\n    ts: new Date().toISOString(),\n    station: \"mpo\",\n    oven_door_opened: msg.payload[0].value.value,\n    saw_active: msg.payload[1].value.value,\n    convetor_belt: msg.payload[2].value.value,\n    oven_light: msg.payload[3].value.value,\n    feeder_is_inside: msg.payload[4].value.value,\n    feeder_is_outside: msg.payload[5].value.value,\n    turntable_pos_vac: msg.payload[6].value.value,\n    turntable_pos_saw: msg.payload[7].value.value,\n    turntable_pos_belt: msg.payload[8].value.value,\n    vac_pos_turntable: msg.payload[9].value.value,\n    vac_pos_oven: msg.payload[10].value.value,\n    vac_lowering: msg.payload[11].value.value,\n    vac_pick: msg.payload[12].value.value,\n};\nmsg.payload = out;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 800,
+        "y": 440,
+        "wires": [
+            [
+                "5100146b.fd2724"
+            ]
+        ]
+    },
+    {
+        "id": "5100146b.fd2724",
+        "type": "mqtt out",
+        "z": "aa921014.59f8a8",
+        "name": "",
+        "topic": "fl/i/dt/mpo/pos",
+        "qos": "0",
+        "retain": "",
+        "broker": "788959e0.92f718",
+        "x": 1010,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "fa73a673.452578",
+        "type": "function",
+        "z": "aa921014.59f8a8",
+        "name": "SLD - values to read",
+        "func": "msg.nodetype = \"inject\";\nmsg.injectType = \"read\";\nmsg.addressSpaceItems = [\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_SLD_ValveFirstEjectorWhite_Q3\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_SLD_ValveSecondEjectorRed_Q4\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_SLD_ValveThirdEjectorBlue_Q5\"', \"datatypeName\":'Boolean' },\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"QX_SLD_M1_ConveyorBelt_Q1\"', \"datatypeName\":'Boolean' }\n];\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 360,
+        "y": 560,
+        "wires": [
+            [
+                "72d4c1cc.e3c9c"
+            ]
+        ]
+    },
+    {
+        "id": "72d4c1cc.e3c9c",
+        "type": "OPCUA-IIoT-Read",
+        "z": "aa921014.59f8a8",
+        "attributeId": "13",
+        "maxAge": 1,
+        "depth": 1,
+        "connector": "74a7d84.2350d28",
+        "name": "",
+        "justValue": true,
+        "showStatusActivities": false,
+        "showErrors": false,
+        "parseStrings": false,
+        "historyDays": "",
+        "serverMaxItemsToRead": "",
+        "x": 590,
+        "y": 560,
+        "wires": [
+            [
+                "b500aeb0.5061a8"
+            ]
+        ]
+    },
+    {
+        "id": "b500aeb0.5061a8",
+        "type": "function",
+        "z": "aa921014.59f8a8",
+        "name": "SLD - format",
+        "func": "var out = {\n    ts: new Date().toISOString(),\n    station: \"sld\",\n    valve_first: msg.payload[0].value.value,\n    valve_second: msg.payload[1].value.value,\n    valve_third: msg.payload[2].value.value,\n    conveyor_belt_active: msg.payload[3].value.value\n};\nmsg.payload = out;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 800,
+        "y": 560,
+        "wires": [
+            [
+                "a7f71332.289bd"
+            ]
+        ]
+    },
+    {
+        "id": "a7f71332.289bd",
+        "type": "mqtt out",
+        "z": "aa921014.59f8a8",
+        "name": "",
+        "topic": "fl/i/dt/sld/pos",
+        "qos": "0",
+        "retain": "",
+        "broker": "788959e0.92f718",
+        "x": 1010,
+        "y": 560,
+        "wires": []
+    },
+    {
+        "id": "274fc61c.6a96b2",
+        "type": "function",
+        "z": "aa921014.59f8a8",
+        "name": "Light Sensors - values to read",
+        "func": "msg.nodetype = \"inject\";\nmsg.injectType = \"read\";\nmsg.addressSpaceItems = [\n    // (false when obstructed)\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_HBW_LightBarrierInside_I2\"', \"datatypeName\":'Boolean' }, // hbw 1st light \n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_HBW_LightBarrierOutside_I3\"', \"datatypeName\":'Boolean' }, // hbw 2nd light\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_MPO_LightBarrierEndOfConBelt_I3\"', \"datatypeName\":'Boolean' }, // MPO/SLD short conveyor belt exit light\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_SLD_LightBarrierInlet_I2\"', \"datatypeName\":'Boolean' }, //SLD conveyor belt entry light\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_SLD_LightBarrierBehindColorSensor_I3\"', \"datatypeName\":'Boolean' }, // SLD color sensor exit light;\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_SLD_LightBarrierWhite_I5\"', \"datatypeName\":'Boolean' }, // SLD white delivery light\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_SLD_LightBarrierRed_I6\"', \"datatypeName\":'Boolean' }, // SLD red delivery light\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_SLD_LightBarrierBlue_I7\"', \"datatypeName\":'Boolean' }, // SLD blue delivery light\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_SSC_LightBarrierStorage_I3\"', \"datatypeName\": 'Boolean'}, // Packaging station light\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_SSC_LightBarrierOutsourcing_I4\"', \"datatypeName\": 'Boolean'}, // Delivery station light\n    { \"name\":\"\", \"nodeId\":'ns=3;s=\"IX_MPO_LightBarrierOven_I9\"', \"datatypeName\": 'Boolean'} // oven entry light\n];\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 390,
+        "y": 680,
+        "wires": [
+            [
+                "95a7508e.c885b8"
+            ]
+        ]
+    },
+    {
+        "id": "95a7508e.c885b8",
+        "type": "OPCUA-IIoT-Read",
+        "z": "aa921014.59f8a8",
+        "attributeId": "13",
+        "maxAge": 1,
+        "depth": 1,
+        "connector": "74a7d84.2350d28",
+        "name": "",
+        "justValue": true,
+        "showStatusActivities": false,
+        "showErrors": false,
+        "parseStrings": false,
+        "historyDays": "",
+        "serverMaxItemsToRead": "",
+        "x": 610,
+        "y": 680,
+        "wires": [
+            [
+                "8c208262.444a3"
+            ]
+        ]
+    },
+    {
+        "id": "8c208262.444a3",
+        "type": "function",
+        "z": "aa921014.59f8a8",
+        "name": "Light Sensors - format",
+        "func": "var out = {\n    ts: new Date().toISOString(),\n    station: \"photo_sensors\",\n    hbw_conveyor_entry: msg.payload[0].value.value,\n    hbw_conveyor_exit: msg.payload[1].value.value,\n    mpo_conveyor_exit: msg.payload[2].value.value,\n    sld_conveyor_entry: msg.payload[3].value.value,\n    sld_color_exit: msg.payload[4].value.value,\n    sld_deliver_white: msg.payload[5].value.value,\n    sld_deliver_red: msg.payload[6].value.value,\n    sld_deliver_blue: msg.payload[7].value.value,\n    packaging_station: msg.payload[8].value.value,\n    delivery_station: msg.payload[9].value.value,\n    oven_entry: msg.payload[10].value.value\n};\nmsg.payload = out;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 830,
+        "y": 680,
+        "wires": [
+            [
+                "bdc8e122.258fc8"
+            ]
+        ]
+    },
+    {
+        "id": "bdc8e122.258fc8",
+        "type": "mqtt out",
+        "z": "aa921014.59f8a8",
+        "name": "",
+        "topic": "fl/i/dt/phs/act",
+        "qos": "0",
+        "retain": "",
+        "broker": "788959e0.92f718",
+        "x": 1030,
+        "y": 680,
+        "wires": []
+    },
+    {
+        "id": "74a7d84.2350d28",
+        "type": "OPCUA-IIoT-Connector",
+        "z": "",
+        "discoveryUrl": "",
+        "endpoint": "opc.tcp://192.168.0.1:4840",
+        "keepSessionAlive": true,
+        "loginEnabled": false,
+        "securityPolicy": "None",
+        "securityMode": "NONE",
+        "name": "SIEMENS PLC@192.168.0.1",
+        "showErrors": true,
+        "individualCerts": false,
+        "publicCertificateFile": "",
+        "privateKeyFile": "",
+        "defaultSecureTokenLifetime": "",
+        "endpointMustExist": false,
+        "autoSelectRightEndpoint": false,
+        "strategyMaxRetry": "",
+        "strategyInitialDelay": "",
+        "strategyMaxDelay": "",
+        "strategyRandomisationFactor": "",
+        "requestedSessionTimeout": "",
+        "connectionStartDelay": "",
+        "reconnectDelay": "",
+        "maxBadSessionRequests": ""
+    },
+    {
+        "id": "788959e0.92f718",
+        "type": "mqtt-broker",
+        "z": "",
+        "name": "",
+        "broker": "192.168.0.10",
+        "port": "1883",
+        "clientid": "Node-RED",
+        "usetls": false,
+        "compatmode": true,
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": ""
+    }
+]
